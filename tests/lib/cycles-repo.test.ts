@@ -2,14 +2,16 @@ import { describe, it, expect, vi } from "vitest";
 import { createCycle } from "@/lib/cycles-repo";
 
 function fakeSupabase(insertResult: unknown) {
+  const insertMock = vi.fn().mockReturnValue({
+    select: vi.fn().mockReturnValue({
+      single: vi.fn().mockResolvedValue({ data: insertResult, error: null }),
+    }),
+  });
   return {
     from: vi.fn().mockReturnValue({
-      insert: vi.fn().mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          single: vi.fn().mockResolvedValue({ data: insertResult, error: null }),
-        }),
-      }),
+      insert: insertMock,
     }),
+    _insertMock: insertMock,
   };
 }
 
@@ -42,6 +44,17 @@ describe("createCycle", () => {
     });
 
     expect(supabase.from).toHaveBeenCalledWith("cycles");
+    expect((supabase as any)._insertMock).toHaveBeenCalledWith({
+      user_id: "user-1",
+      zone_id: "zone-1",
+      stake_cents: 5000,
+      start_date: "2026-08-01",
+      end_date: "2026-08-30",
+      target_checkins: 15,
+      status: "active",
+      stripe_setup_intent_id: "seti_1",
+      stripe_payment_method_id: "pm_1",
+    });
     expect(result.status).toBe("active");
   });
 
