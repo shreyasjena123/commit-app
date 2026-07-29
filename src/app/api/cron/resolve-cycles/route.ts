@@ -4,7 +4,7 @@ import { getStripeClient } from "@/lib/stripe";
 import { resolveCycle, type ResolveCycleDeps } from "@/lib/resolve-cycle";
 import type { CycleRow, CycleStatus } from "@/types/db";
 
-export async function POST(request: Request) {
+async function handleResolveCycles(request: Request) {
   const authHeader = request.headers.get("authorization");
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -64,3 +64,9 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ resolved: results });
 }
+
+// Vercel Cron Jobs invoke this endpoint via GET and automatically attach
+// `Authorization: Bearer <CRON_SECRET>` (using the CRON_SECRET env var set
+// on the Vercel project). POST is kept for local/manual curl-based testing.
+export const GET = handleResolveCycles;
+export const POST = handleResolveCycles;
