@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { recordCheckIn } from "@/lib/checkins";
 
 export async function POST(request: Request) {
@@ -40,8 +41,14 @@ export async function POST(request: Request) {
     );
   }
 
+  // The cycle lookup above runs on the RLS-scoped client, so reaching this
+  // point proves the cycle belongs to the caller. The insert itself needs the
+  // service-role client because users have SELECT-only access to `checkins` —
+  // the server is the sole authority for writing check-in rows.
+  const admin = createAdminSupabaseClient();
+
   const today = new Date().toISOString().slice(0, 10);
-  const result = await recordCheckIn(supabase, {
+  const result = await recordCheckIn(admin, {
     cycleId,
     zone: { lat: zoneData.lat, lng: zoneData.lng, radiusMeters: zoneData.radius_meters },
     point: { lat, lng },

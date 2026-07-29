@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createCycle } from "@/lib/cycles-repo";
 
 export async function POST(request: Request) {
@@ -23,8 +24,13 @@ export async function POST(request: Request) {
     stripePaymentMethodId,
   } = body;
 
+  // RLS gives users SELECT-only access to `cycles`; the write itself runs with
+  // the service-role client, after the auth check above has established who the
+  // caller is. The user_id is always taken from the session, never the body.
+  const admin = createAdminSupabaseClient();
+
   try {
-    const cycle = await createCycle(supabase, {
+    const cycle = await createCycle(admin, {
       userId: user.id,
       zoneId,
       stakeCents,

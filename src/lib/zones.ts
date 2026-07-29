@@ -1,5 +1,10 @@
 import type { ZoneRow } from "@/types/db";
 
+// Zones are the one table users may still INSERT into directly under RLS
+// (SELECT + INSERT, no UPDATE/DELETE), so this accepts the request-scoped
+// client. The absence of an UPDATE policy is what keeps a started cycle's
+// geofence immutable.
+
 interface SupabaseLike {
   from: (table: string) => {
     insert: (row: Record<string, unknown>) => {

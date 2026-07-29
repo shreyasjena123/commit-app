@@ -1,5 +1,9 @@
 import type { CycleRow } from "@/types/db";
 
+// NOTE: callers must pass a service-role (admin) Supabase client. Users only
+// hold SELECT on `cycles` under RLS; every write goes through server-side code
+// after a route-level auth check has established the caller's identity.
+
 interface SupabaseLike {
   from: (table: string) => {
     insert: (row: Record<string, unknown>) => {

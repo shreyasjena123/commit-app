@@ -1,6 +1,10 @@
 import { isWithinZone, distanceMeters, type Coordinates } from "@/lib/geo";
 import type { CheckinRow } from "@/types/db";
 
+// NOTE: callers must pass a service-role (admin) Supabase client. Users only
+// hold SELECT on `checkins` under RLS; the server is the sole writer, and must
+// have already verified that the cycle belongs to the authenticated caller.
+
 interface SupabaseLike {
   from: (table: string) => {
     insert: (row: Record<string, unknown>) => {
