@@ -1,10 +1,17 @@
 import { describe, it, expect, vi } from "vitest";
-import { createCycle } from "@/lib/cycles-repo";
+import {
+  ACTIVE_CYCLE_EXISTS_MESSAGE,
+  ActiveCycleExistsError,
+  createCycle,
+} from "@/lib/cycles-repo";
 
-function fakeSupabase(insertResult: unknown) {
+function fakeSupabase(
+  insertResult: unknown,
+  insertError: { code?: string; message: string } | null = null
+) {
   const insertMock = vi.fn().mockReturnValue({
     select: vi.fn().mockReturnValue({
-      single: vi.fn().mockResolvedValue({ data: insertResult, error: null }),
+      single: vi.fn().mockResolvedValue({ data: insertResult, error: insertError }),
     }),
   });
   return {
@@ -72,5 +79,44 @@ describe("createCycle", () => {
         stripePaymentMethodId: "",
       })
     ).rejects.toThrow("A saved card is required to start a cycle");
+  });
+
+  it("throws ActiveCycleExistsError on a unique-violation from the one-active-cycle index", async () => {
+    const supabase = fakeSupabase(null, {
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "cycles_one_active_per_user"',
+    });
+
+    const promise = createCycle(supabase as never, {
+      userId: "user-1",
+      zoneId: "zone-1",
+      stakeCents: 5000,
+      startDate: "2026-08-01",
+      endDate: "2026-08-30",
+      targetCheckins: 15,
+      stripeSetupIntentId: "seti_1",
+      stripePaymentMethodId: "pm_1",
+    });
+
+    await expect(promise).rejects.toBeInstanceOf(ActiveCycleExistsError);
+    await expect(promise).rejects.toThrow(ACTIVE_CYCLE_EXISTS_MESSAGE);
+  });
+
+  it("throws a generic error for other database failures", async () => {
+    const supabase = fakeSupabase(null, { code: "23503", message: "fk violation" });
+
+    const promise = createCycle(supabase as never, {
+      userId: "user-1",
+      zoneId: "zone-1",
+      stakeCents: 5000,
+      startDate: "2026-08-01",
+      endDate: "2026-08-30",
+      targetCheckins: 15,
+      stripeSetupIntentId: "seti_1",
+      stripePaymentMethodId: "pm_1",
+    });
+
+    await expect(promise).rejects.not.toBeInstanceOf(ActiveCycleExistsError);
+    await expect(promise).rejects.toThrow("fk violation");
   });
 });

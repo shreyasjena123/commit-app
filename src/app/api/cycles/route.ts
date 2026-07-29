@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { createCycle } from "@/lib/cycles-repo";
+import { ActiveCycleExistsError, createCycle } from "@/lib/cycles-repo";
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -42,6 +42,9 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ cycle }, { status: 201 });
   } catch (err) {
+    if (err instanceof ActiveCycleExistsError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
     const message = err instanceof Error ? err.message : "Failed to create cycle";
     return NextResponse.json({ error: message }, { status: 400 });
   }

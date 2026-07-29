@@ -8,10 +8,29 @@ interface SupabaseLike {
   from: (table: string) => {
     insert: (row: Record<string, unknown>) => {
       select: () => {
-        single: () => PromiseLike<{ data: CycleRow | null; error: { message: string } | null }>;
+        single: () => PromiseLike<{
+          data: CycleRow | null;
+          error: { code?: string; message: string } | null;
+        }>;
       };
     };
   };
+}
+
+const UNIQUE_VIOLATION_CODE = "23505";
+
+export const ACTIVE_CYCLE_EXISTS_MESSAGE =
+  "You already have an active commitment — finish or wait for it to resolve before starting another.";
+
+/**
+ * Thrown when the `cycles_one_active_per_user` partial unique index rejects the
+ * insert because the user already has an active cycle. Callers map this to 409.
+ */
+export class ActiveCycleExistsError extends Error {
+  constructor(message: string = ACTIVE_CYCLE_EXISTS_MESSAGE) {
+    super(message);
+    this.name = "ActiveCycleExistsError";
+  }
 }
 
 export interface CreateCycleParams {
@@ -48,6 +67,11 @@ export async function createCycle(
     })
     .select()
     .single();
+
+  if (error?.code === UNIQUE_VIOLATION_CODE) {
+    // The only unique constraint on `cycles` is one-active-cycle-per-user.
+    throw new ActiveCycleExistsError();
+  }
 
   if (error || !data) {
     throw new Error(error?.message ?? "Failed to create cycle");
