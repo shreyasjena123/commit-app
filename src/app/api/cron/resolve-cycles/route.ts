@@ -62,7 +62,14 @@ async function handleResolveCycles(request: Request) {
           // invocations somehow both reach this point, Stripe charges once.
           { idempotencyKey: `cycle-stake-${cycleId}` }
         );
-      } catch {
+      } catch (err) {
+        // Stopgap diagnostics: `failed_payment_pending` has no retry path and no
+        // user notification yet (both out of scope for this pass), so without a
+        // log there is no trail at all explaining why a stake went uncharged.
+        console.error(
+          `[resolve-cycles] stake charge failed for cycle ${cycleId} (user ${userId}, ${amountCents} cents):`,
+          err
+        );
         await supabase
           .from("cycles")
           .update({ status: "failed_payment_pending" })
