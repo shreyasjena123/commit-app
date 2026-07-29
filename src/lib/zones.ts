@@ -1,7 +1,13 @@
 import type { ZoneRow } from "@/types/db";
 
 interface SupabaseLike {
-  from: (table: string) => any;
+  from: (table: string) => {
+    insert: (row: Record<string, unknown>) => {
+      select: () => {
+        single: () => PromiseLike<{ data: ZoneRow | null; error: { message: string } | null }>;
+      };
+    };
+  };
 }
 
 export interface CreateZoneParams {
