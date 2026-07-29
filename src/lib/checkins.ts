@@ -1,0 +1,63 @@
+import { isWithinZone, distanceMeters, type Coordinates } from "@/lib/geo";
+import type { CheckinRow } from "@/types/db";
+
+interface SupabaseLike {
+  from: (table: string) => {
+    insert: (row: Record<string, unknown>) => {
+      select: () => {
+        single: () => PromiseLike<{
+          data: CheckinRow | null;
+          error: { code?: string; message: string } | null;
+        }>;
+      };
+    };
+  };
+}
+
+export interface RecordCheckInParams {
+  cycleId: string;
+  zone: Coordinates & { radiusMeters: number };
+  point: Coordinates;
+  today: string; // YYYY-MM-DD
+}
+
+export type RecordCheckInResult =
+  | { ok: true; checkin: CheckinRow }
+  | { ok: false; reason: "out_of_zone"; distanceMeters: number }
+  | { ok: false; reason: "already_checked_in" }
+  | { ok: false; reason: "db_error"; message: string };
+
+const UNIQUE_VIOLATION_CODE = "23505";
+
+export async function recordCheckIn(
+  supabase: SupabaseLike,
+  params: RecordCheckInParams
+): Promise<RecordCheckInResult> {
+  if (!isWithinZone(params.point, params.zone)) {
+    return {
+      ok: false,
+      reason: "out_of_zone",
+      distanceMeters: distanceMeters(params.point, params.zone),
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("checkins")
+    .insert({
+      cycle_id: params.cycleId,
+      lat: params.point.lat,
+      lng: params.point.lng,
+      day: params.today,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION_CODE) {
+      return { ok: false, reason: "already_checked_in" };
+    }
+    return { ok: false, reason: "db_error", message: error.message };
+  }
+
+  return { ok: true, checkin: data! };
+}
