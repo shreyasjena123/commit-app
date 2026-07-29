@@ -32,6 +32,7 @@ describe("createCycle", () => {
       start_date: "2026-08-01",
       end_date: "2026-08-30",
       target_checkins: 15,
+      timezone: "America/New_York",
       status: "active",
       stripe_setup_intent_id: "seti_1",
       stripe_payment_method_id: "pm_1",
@@ -46,6 +47,7 @@ describe("createCycle", () => {
       startDate: "2026-08-01",
       endDate: "2026-08-30",
       targetCheckins: 15,
+      timezone: "America/New_York",
       stripeSetupIntentId: "seti_1",
       stripePaymentMethodId: "pm_1",
     });
@@ -58,6 +60,7 @@ describe("createCycle", () => {
       start_date: "2026-08-01",
       end_date: "2026-08-30",
       target_checkins: 15,
+      timezone: "America/New_York",
       status: "active",
       stripe_setup_intent_id: "seti_1",
       stripe_payment_method_id: "pm_1",
@@ -75,6 +78,7 @@ describe("createCycle", () => {
         startDate: "2026-08-01",
         endDate: "2026-08-30",
         targetCheckins: 15,
+        timezone: "America/New_York",
         stripeSetupIntentId: "seti_1",
         stripePaymentMethodId: "",
       })
@@ -94,6 +98,7 @@ describe("createCycle", () => {
       startDate: "2026-08-01",
       endDate: "2026-08-30",
       targetCheckins: 15,
+      timezone: "America/New_York",
       stripeSetupIntentId: "seti_1",
       stripePaymentMethodId: "pm_1",
     });
@@ -112,6 +117,7 @@ describe("createCycle", () => {
       startDate: "2026-08-01",
       endDate: "2026-08-30",
       targetCheckins: 15,
+      timezone: "America/New_York",
       stripeSetupIntentId: "seti_1",
       stripePaymentMethodId: "pm_1",
     });

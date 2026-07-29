@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { ActiveCycleExistsError, createCycle } from "@/lib/cycles-repo";
+import { DEFAULT_TIME_ZONE, isValidTimeZone } from "@/lib/dates";
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -20,9 +21,14 @@ export async function POST(request: Request) {
     startDate,
     endDate,
     targetCheckins,
+    timezone,
     stripeSetupIntentId,
     stripePaymentMethodId,
   } = body;
+
+  // The client reports its IANA timezone; every calendar-day computation for
+  // this cycle (check-in day, resolution) is then derived from it server-side.
+  const cycleTimeZone = isValidTimeZone(timezone) ? timezone : DEFAULT_TIME_ZONE;
 
   // RLS gives users SELECT-only access to `cycles`; the write itself runs with
   // the service-role client, after the auth check above has established who the
@@ -37,6 +43,7 @@ export async function POST(request: Request) {
       startDate,
       endDate,
       targetCheckins,
+      timezone: cycleTimeZone,
       stripeSetupIntentId,
       stripePaymentMethodId,
     });

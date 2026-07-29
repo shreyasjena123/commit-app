@@ -12,6 +12,7 @@ function baseCycle(overrides: Partial<CycleRow> = {}): CycleRow {
     end_date: "2026-08-30",
     target_checkins: 15,
     status: "active",
+    timezone: "America/New_York",
     stripe_setup_intent_id: "seti_1",
     stripe_payment_method_id: "pm_1",
     created_at: "2026-08-01T00:00:00Z",

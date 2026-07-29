@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getStripeClient } from "@/lib/stripe";
 import { resolveCycle, type ResolveCycleDeps } from "@/lib/resolve-cycle";
+import { todayInTimeZone } from "@/lib/dates";
 import {
   createStripeCustomerDeps,
   getStripeCustomerId,
@@ -75,10 +76,14 @@ async function handleResolveCycles(request: Request) {
     .select("*")
     .eq("status", "active");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
   const results = [];
   for (const cycle of (activeCycles ?? []) as CycleRow[]) {
     try {
+      // Reachability is judged against the calendar day in the user's own
+      // timezone, so a cycle is never failed a day early (or given a day of
+      // grace) purely because of the server's UTC offset.
+      const today = todayInTimeZone(cycle.timezone, now);
       const status = await resolveCycle(deps, cycle, today);
       if (status === "already_resolved") {
         console.warn(

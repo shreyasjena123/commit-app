@@ -40,6 +40,8 @@ export interface CreateCycleParams {
   startDate: string;
   endDate: string;
   targetCheckins: number;
+  /** IANA timezone the cycle's calendar days are computed in. */
+  timezone: string;
   stripeSetupIntentId: string;
   stripePaymentMethodId: string;
 }
@@ -61,6 +63,7 @@ export async function createCycle(
       start_date: params.startDate,
       end_date: params.endDate,
       target_checkins: params.targetCheckins,
+      timezone: params.timezone,
       status: "active",
       stripe_setup_intent_id: params.stripeSetupIntentId,
       stripe_payment_method_id: params.stripePaymentMethodId,

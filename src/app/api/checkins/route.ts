@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { recordCheckIn } from "@/lib/checkins";
+import { todayInTimeZone } from "@/lib/dates";
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -18,7 +19,9 @@ export async function POST(request: Request) {
 
   const { data: cycle } = await supabase
     .from("cycles")
-    .select("id, status, zone_id, zones(lat, lng, radius_meters)")
+    .select(
+      "id, status, zone_id, timezone, start_date, end_date, zones(lat, lng, radius_meters)"
+    )
     .eq("id", cycleId)
     .eq("status", "active")
     .single();
@@ -27,9 +30,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No active cycle found" }, { status: 404 });
   }
 
-  const zoneData = (cycle as unknown as {
-    zones: { lat: number; lng: number; radius_meters: number };
-  }).zones;
+  const cycleRow = cycle as unknown as {
+    id: string;
+    timezone: string;
+    start_date: string;
+    end_date: string;
+    zones: { lat: number; lng: number; radius_meters: number } | null;
+  };
+  const zoneData = cycleRow.zones;
+
+  if (!zoneData) {
+    return NextResponse.json(
+      { error: "This commitment's zone could not be loaded." },
+      { status: 500 }
+    );
+  }
 
   if (typeof accuracyMeters === "number" && accuracyMeters > zoneData.radius_meters) {
     return NextResponse.json(
@@ -47,7 +62,11 @@ export async function POST(request: Request) {
   // the server is the sole authority for writing check-in rows.
   const admin = createAdminSupabaseClient();
 
-  const today = new Date().toISOString().slice(0, 10);
+  // "Today" is a calendar day in the user's own timezone, recorded on the
+  // cycle at creation time — not a UTC day, which would shift the boundary for
+  // every non-UTC user.
+  const today = todayInTimeZone(cycleRow.timezone);
+
   const result = await recordCheckIn(admin, {
     cycleId,
     zone: { lat: zoneData.lat, lng: zoneData.lng, radiusMeters: zoneData.radius_meters },

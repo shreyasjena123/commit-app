@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import CardSetupForm from "@/components/CardSetupForm";
+import { addDays, todayInTimeZone } from "@/lib/dates";
 
 export default function NewCyclePage() {
   const [zoneId, setZoneId] = useState("");
@@ -24,9 +25,12 @@ export default function NewCyclePage() {
   }, []);
 
   async function handleCardSaved(paymentMethodId: string) {
-    const startDate = new Date();
-    const endDate = new Date(startDate);
-    endDate.setDate(endDate.getDate() + days - 1);
+    // Both dates are derived from the calendar day in the user's own timezone.
+    // Using `new Date()` + toISOString() here silently shifted the start date
+    // by a day for anyone west of UTC.
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const startDate = todayInTimeZone(timezone);
+    const endDate = addDays(startDate, days - 1);
 
     const res = await fetch("/api/cycles", {
       method: "POST",
@@ -34,9 +38,10 @@ export default function NewCyclePage() {
       body: JSON.stringify({
         zoneId,
         stakeCents: Math.round(stakeDollars * 100),
-        startDate: startDate.toISOString().slice(0, 10),
-        endDate: endDate.toISOString().slice(0, 10),
+        startDate,
+        endDate,
         targetCheckins,
+        timezone,
         stripeSetupIntentId: setupIntentId,
         stripePaymentMethodId: paymentMethodId,
       }),

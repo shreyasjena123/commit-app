@@ -19,6 +19,8 @@ export interface CycleRow {
   end_date: string;
   target_checkins: number;
   status: CycleStatus;
+  /** IANA timezone the cycle's calendar days are computed in. */
+  timezone: string;
   stripe_setup_intent_id: string | null;
   stripe_payment_method_id: string | null;
   created_at: string;
