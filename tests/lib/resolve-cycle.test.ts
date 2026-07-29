@@ -44,7 +44,12 @@ describe("resolveCycle", () => {
     expect(status).toBe("failed");
     expect(deps.updateCycleStatus).toHaveBeenCalledWith("cycle-1", "failed");
     expect(deps.chargeStake).toHaveBeenCalledWith(
-      expect.objectContaining({ cycleId: "cycle-1", paymentMethodId: "pm_1", amountCents: 5000 })
+      expect.objectContaining({
+        cycleId: "cycle-1",
+        userId: "user-1",
+        paymentMethodId: "pm_1",
+        amountCents: 5000,
+      })
     );
   });
 

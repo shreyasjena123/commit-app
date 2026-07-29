@@ -24,13 +24,7 @@ async function handleResolveCycles(request: Request) {
     updateCycleStatus: async (cycleId, status: CycleStatus) => {
       await supabase.from("cycles").update({ status }).eq("id", cycleId);
     },
-    chargeStake: async ({ paymentMethodId, amountCents, cycleId }) => {
-      const { data: cycle } = await supabase
-        .from("cycles")
-        .select("user_id")
-        .eq("id", cycleId)
-        .single();
-
+    chargeStake: async ({ paymentMethodId, amountCents, cycleId, userId }) => {
       try {
         await stripe.paymentIntents.create({
           amount: amountCents,
@@ -39,7 +33,7 @@ async function handleResolveCycles(request: Request) {
           customer: undefined,
           off_session: true,
           confirm: true,
-          metadata: { cycle_id: cycleId, user_id: cycle?.user_id ?? "" },
+          metadata: { cycle_id: cycleId, user_id: userId },
         });
       } catch {
         await supabase
@@ -58,8 +52,12 @@ async function handleResolveCycles(request: Request) {
   const today = new Date().toISOString().slice(0, 10);
   const results = [];
   for (const cycle of (activeCycles ?? []) as CycleRow[]) {
-    const status = await resolveCycle(deps, cycle, today);
-    results.push({ cycleId: cycle.id, status });
+    try {
+      const status = await resolveCycle(deps, cycle, today);
+      results.push({ cycleId: cycle.id, status });
+    } catch (err) {
+      results.push({ cycleId: cycle.id, status: "error", error: String(err) });
+    }
   }
 
   return NextResponse.json({ resolved: results });

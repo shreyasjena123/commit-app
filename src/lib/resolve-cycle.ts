@@ -3,6 +3,7 @@ import type { CycleRow, CycleStatus } from "@/types/db";
 
 export interface ChargeStakeParams {
   cycleId: string;
+  userId: string;
   paymentMethodId: string;
   amountCents: number;
 }
@@ -41,6 +42,7 @@ export async function resolveCycle(
   if (resolution === "failed") {
     await deps.chargeStake({
       cycleId: cycle.id,
+      userId: cycle.user_id,
       paymentMethodId: cycle.stripe_payment_method_id!,
       amountCents: cycle.stake_cents,
     });
