@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { getStripeClient } from "@/lib/stripe";
+import { resolveCycle, type ResolveCycleDeps } from "@/lib/resolve-cycle";
+import type { CycleRow, CycleStatus } from "@/types/db";
+
+export async function POST(request: Request) {
+  const authHeader = request.headers.get("authorization");
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabase = createAdminSupabaseClient();
+  const stripe = getStripeClient();
+
+  const deps: ResolveCycleDeps = {
+    countCheckins: async (cycleId) => {
+      const { count } = await supabase
+        .from("checkins")
+        .select("id", { count: "exact", head: true })
+        .eq("cycle_id", cycleId);
+      return count ?? 0;
+    },
+    updateCycleStatus: async (cycleId, status: CycleStatus) => {
+      await supabase.from("cycles").update({ status }).eq("id", cycleId);
+    },
+    chargeStake: async ({ paymentMethodId, amountCents, cycleId }) => {
+      const { data: cycle } = await supabase
+        .from("cycles")
+        .select("user_id")
+        .eq("id", cycleId)
+        .single();
+
+      try {
+        await stripe.paymentIntents.create({
+          amount: amountCents,
+          currency: "usd",
+          payment_method: paymentMethodId,
+          customer: undefined,
+          off_session: true,
+          confirm: true,
+          metadata: { cycle_id: cycleId, user_id: cycle?.user_id ?? "" },
+        });
+      } catch {
+        await supabase
+          .from("cycles")
+          .update({ status: "failed_payment_pending" })
+          .eq("id", cycleId);
+      }
+    },
+  };
+
+  const { data: activeCycles } = await supabase
+    .from("cycles")
+    .select("*")
+    .eq("status", "active");
+
+  const today = new Date().toISOString().slice(0, 10);
+  const results = [];
+  for (const cycle of (activeCycles ?? []) as CycleRow[]) {
+    const status = await resolveCycle(deps, cycle, today);
+    results.push({ cycleId: cycle.id, status });
+  }
+
+  return NextResponse.json({ resolved: results });
+}
