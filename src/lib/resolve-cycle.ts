@@ -10,15 +10,26 @@ export interface ChargeStakeParams {
 
 export interface ResolveCycleDeps {
   countCheckins: (cycleId: string) => Promise<number>;
-  updateCycleStatus: (cycleId: string, status: CycleStatus) => Promise<void>;
+  /**
+   * Conditionally moves the cycle out of 'active'. Returns true only if this
+   * caller won the transition; false means a concurrent invocation already
+   * claimed the cycle and this one must not charge.
+   */
+  updateCycleStatus: (cycleId: string, status: CycleStatus) => Promise<boolean>;
   chargeStake: (params: ChargeStakeParams) => Promise<void>;
 }
+
+/**
+ * "already_resolved" means a concurrent invocation claimed the cycle first, so
+ * this invocation did nothing — in particular, it did not charge.
+ */
+export type ResolveCycleOutcome = CycleStatus | "already_resolved";
 
 export async function resolveCycle(
   deps: ResolveCycleDeps,
   cycle: CycleRow,
   today: string
-): Promise<CycleStatus> {
+): Promise<ResolveCycleOutcome> {
   if (cycle.status !== "active") {
     return cycle.status;
   }
@@ -37,7 +48,13 @@ export async function resolveCycle(
     return "active";
   }
 
-  await deps.updateCycleStatus(cycle.id, resolution);
+  // The status change doubles as a lock: only the invocation that actually
+  // flips the row out of 'active' is allowed to charge the stake. Without this,
+  // two overlapping cron runs could both charge the same cycle.
+  const claimed = await deps.updateCycleStatus(cycle.id, resolution);
+  if (!claimed) {
+    return "already_resolved";
+  }
 
   if (resolution === "failed") {
     await deps.chargeStake({

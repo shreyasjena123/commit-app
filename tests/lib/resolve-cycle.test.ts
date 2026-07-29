@@ -19,10 +19,10 @@ function baseCycle(overrides: Partial<CycleRow> = {}): CycleRow {
   };
 }
 
-function fakeDeps(currentCheckins: number): ResolveCycleDeps {
+function fakeDeps(currentCheckins: number, claimed = true): ResolveCycleDeps {
   return {
     countCheckins: vi.fn().mockResolvedValue(currentCheckins),
-    updateCycleStatus: vi.fn().mockResolvedValue(undefined),
+    updateCycleStatus: vi.fn().mockResolvedValue(claimed),
     chargeStake: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -59,6 +59,23 @@ describe("resolveCycle", () => {
 
     expect(status).toBe("active");
     expect(deps.updateCycleStatus).not.toHaveBeenCalled();
+    expect(deps.chargeStake).not.toHaveBeenCalled();
+  });
+
+  it("does not charge when a concurrent invocation already claimed the cycle", async () => {
+    const deps = fakeDeps(10, false); // would fail, but the claim is lost
+    const status = await resolveCycle(deps, baseCycle(), "2026-08-28");
+
+    expect(status).toBe("already_resolved");
+    expect(deps.updateCycleStatus).toHaveBeenCalledWith("cycle-1", "failed");
+    expect(deps.chargeStake).not.toHaveBeenCalled();
+  });
+
+  it("does not report success when a concurrent invocation claimed a succeeding cycle", async () => {
+    const deps = fakeDeps(15, false);
+    const status = await resolveCycle(deps, baseCycle(), "2026-08-15");
+
+    expect(status).toBe("already_resolved");
     expect(deps.chargeStake).not.toHaveBeenCalled();
   });
 

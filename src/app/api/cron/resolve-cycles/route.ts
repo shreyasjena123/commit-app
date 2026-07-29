@@ -26,7 +26,16 @@ async function handleResolveCycles(request: Request) {
       return count ?? 0;
     },
     updateCycleStatus: async (cycleId, status: CycleStatus) => {
-      await supabase.from("cycles").update({ status }).eq("id", cycleId);
+      // Conditional on the row still being 'active', so the update itself is
+      // the claim: if another invocation already resolved this cycle, no rows
+      // come back and the caller knows not to charge.
+      const { data } = await supabase
+        .from("cycles")
+        .update({ status })
+        .eq("id", cycleId)
+        .eq("status", "active")
+        .select("id");
+      return (data?.length ?? 0) > 0;
     },
     chargeStake: async ({ paymentMethodId, amountCents, cycleId, userId }) => {
       try {
@@ -38,15 +47,20 @@ async function handleResolveCycles(request: Request) {
           userId
         );
 
-        await stripe.paymentIntents.create({
-          amount: amountCents,
-          currency: "usd",
-          payment_method: paymentMethodId,
-          customer: customerId ?? undefined,
-          off_session: true,
-          confirm: true,
-          metadata: { cycle_id: cycleId, user_id: userId },
-        });
+        await stripe.paymentIntents.create(
+          {
+            amount: amountCents,
+            currency: "usd",
+            payment_method: paymentMethodId,
+            customer: customerId ?? undefined,
+            off_session: true,
+            confirm: true,
+            metadata: { cycle_id: cycleId, user_id: userId },
+          },
+          // Defence in depth behind the conditional status update: even if two
+          // invocations somehow both reach this point, Stripe charges once.
+          { idempotencyKey: `cycle-stake-${cycleId}` }
+        );
       } catch {
         await supabase
           .from("cycles")
@@ -66,6 +80,11 @@ async function handleResolveCycles(request: Request) {
   for (const cycle of (activeCycles ?? []) as CycleRow[]) {
     try {
       const status = await resolveCycle(deps, cycle, today);
+      if (status === "already_resolved") {
+        console.warn(
+          `[resolve-cycles] cycle ${cycle.id} was claimed by a concurrent invocation; skipping`
+        );
+      }
       results.push({ cycleId: cycle.id, status });
     } catch (err) {
       results.push({ cycleId: cycle.id, status: "error", error: String(err) });
