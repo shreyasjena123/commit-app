@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getStripeClient } from "@/lib/stripe";
+import {
+  createStripeCustomerDeps,
+  getOrCreateStripeCustomerId,
+} from "@/lib/stripe-customer";
 
 export async function POST() {
   const supabase = await createServerSupabaseClient();
@@ -13,7 +18,18 @@ export async function POST() {
   }
 
   const stripe = getStripeClient();
+
+  // The PaymentMethod saved by this SetupIntent must be attached to a Stripe
+  // Customer, otherwise the off-session charge on cycle failure cannot reuse
+  // it. Creating the SetupIntent with `customer` makes Stripe attach the
+  // PaymentMethod to that Customer on confirmation.
+  const customerId = await getOrCreateStripeCustomerId(
+    createStripeCustomerDeps(createAdminSupabaseClient(), stripe),
+    user.id
+  );
+
   const setupIntent = await stripe.setupIntents.create({
+    customer: customerId,
     usage: "off_session",
     metadata: { user_id: user.id },
   });

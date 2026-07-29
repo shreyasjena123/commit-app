@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getStripeClient } from "@/lib/stripe";
 import { resolveCycle, type ResolveCycleDeps } from "@/lib/resolve-cycle";
+import {
+  createStripeCustomerDeps,
+  getStripeCustomerId,
+} from "@/lib/stripe-customer";
 import type { CycleRow, CycleStatus } from "@/types/db";
 
 async function handleResolveCycles(request: Request) {
@@ -26,11 +30,19 @@ async function handleResolveCycles(request: Request) {
     },
     chargeStake: async ({ paymentMethodId, amountCents, cycleId, userId }) => {
       try {
+        // The saved PaymentMethod is attached to the user's Stripe Customer
+        // (see /api/stripe/setup-intent), and off-session reuse requires
+        // passing that Customer alongside it.
+        const customerId = await getStripeCustomerId(
+          createStripeCustomerDeps(supabase, stripe),
+          userId
+        );
+
         await stripe.paymentIntents.create({
           amount: amountCents,
           currency: "usd",
           payment_method: paymentMethodId,
-          customer: undefined,
+          customer: customerId ?? undefined,
           off_session: true,
           confirm: true,
           metadata: { cycle_id: cycleId, user_id: userId },
