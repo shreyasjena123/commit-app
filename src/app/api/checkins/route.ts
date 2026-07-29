@@ -46,15 +46,14 @@ export async function POST(request: Request) {
     );
   }
 
-  if (typeof accuracyMeters === "number" && accuracyMeters > zoneData.radius_meters) {
-    return NextResponse.json(
-      {
-        error:
-          "Your location reading isn't precise enough to confirm you're in the zone. Try again with better GPS signal.",
-      },
-      { status: 400 }
-    );
-  }
+  // Per the spec, a coarse GPS reading is a *warning* alongside a successful
+  // check-in, not a block: the zone-distance check is the only gate.
+  const accuracyWarning =
+    typeof accuracyMeters === "number" && accuracyMeters > zoneData.radius_meters
+      ? "Your location reading was imprecise (accurate to about " +
+        `${Math.round(accuracyMeters)}m, wider than the zone itself), so this ` +
+        "check-in may not reflect exactly where you are."
+      : null;
 
   // The cycle lookup above runs on the RLS-scoped client, so reaching this
   // point proves the cycle belongs to the caller. The insert itself needs the
@@ -85,5 +84,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: messages[result.reason] }, { status: 400 });
   }
 
-  return NextResponse.json({ checkin: result.checkin }, { status: 201 });
+  return NextResponse.json(
+    { checkin: result.checkin, warning: accuracyWarning },
+    { status: 201 }
+  );
 }

@@ -33,7 +33,13 @@ export default function CheckInButton({ cycleId }: { cycleId: string }) {
           return;
         }
         setStatus("done");
-        setMessage("Checked in!");
+        // A coarse GPS reading no longer blocks the check-in; the server
+        // returns it as a non-blocking note alongside the recorded row.
+        setMessage(
+          typeof body.warning === "string" && body.warning
+            ? `Checked in! Note: ${body.warning}`
+            : "Checked in!"
+        );
       },
       () => {
         setStatus("error");
