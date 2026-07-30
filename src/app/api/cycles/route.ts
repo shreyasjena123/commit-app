@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { ActiveCycleExistsError, createCycle } from "@/lib/cycles-repo";
-import { DEFAULT_TIME_ZONE, isValidTimeZone } from "@/lib/dates";
+import { validateCycleInput } from "@/lib/cycle-validation";
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -15,20 +15,27 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json();
-  const {
-    zoneId,
-    stakeCents,
-    startDate,
-    endDate,
-    targetCheckins,
-    timezone,
-    stripeSetupIntentId,
-    stripePaymentMethodId,
-  } = body;
 
-  // The client reports its IANA timezone; every calendar-day computation for
-  // this cycle (check-in day, resolution) is then derived from it server-side.
-  const cycleTimeZone = isValidTimeZone(timezone) ? timezone : DEFAULT_TIME_ZONE;
+  const validation = validateCycleInput(body);
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: 400 });
+  }
+  const input = validation.value;
+
+  // The zone must belong to the caller. A foreign zone_id would otherwise
+  // insert cleanly — foreign keys do not respect RLS — and every later check-in
+  // would fail on the now-unreadable zones() join. Scoped by user_id as well as
+  // id so this holds regardless of which client performs the read.
+  const { data: zone } = await supabase
+    .from("zones")
+    .select("id")
+    .eq("id", input.zoneId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!zone) {
+    return NextResponse.json({ error: "Zone not found" }, { status: 400 });
+  }
 
   // RLS gives users SELECT-only access to `cycles`; the write itself runs with
   // the service-role client, after the auth check above has established who the
@@ -38,14 +45,7 @@ export async function POST(request: Request) {
   try {
     const cycle = await createCycle(admin, {
       userId: user.id,
-      zoneId,
-      stakeCents,
-      startDate,
-      endDate,
-      targetCheckins,
-      timezone: cycleTimeZone,
-      stripeSetupIntentId,
-      stripePaymentMethodId,
+      ...input,
     });
     return NextResponse.json({ cycle }, { status: 201 });
   } catch (err) {
