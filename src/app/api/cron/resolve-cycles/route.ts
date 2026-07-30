@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getStripeClient } from "@/lib/stripe";
-import { resolveCycle, type ResolveCycleDeps } from "@/lib/resolve-cycle";
+import { resolveCycle } from "@/lib/resolve-cycle";
+import { createResolveCycleDeps } from "@/lib/resolve-cycle-deps";
 import { todayInTimeZone } from "@/lib/dates";
-import {
-  createStripeCustomerDeps,
-  getStripeCustomerId,
-} from "@/lib/stripe-customer";
-import type { CycleRow, CycleStatus } from "@/types/db";
+import type { CycleRow } from "@/types/db";
 
 async function handleResolveCycles(request: Request) {
   const authHeader = request.headers.get("authorization");
@@ -16,67 +13,7 @@ async function handleResolveCycles(request: Request) {
   }
 
   const supabase = createAdminSupabaseClient();
-  const stripe = getStripeClient();
-
-  const deps: ResolveCycleDeps = {
-    countCheckins: async (cycleId) => {
-      const { count } = await supabase
-        .from("checkins")
-        .select("id", { count: "exact", head: true })
-        .eq("cycle_id", cycleId);
-      return count ?? 0;
-    },
-    updateCycleStatus: async (cycleId, status: CycleStatus) => {
-      // Conditional on the row still being 'active', so the update itself is
-      // the claim: if another invocation already resolved this cycle, no rows
-      // come back and the caller knows not to charge.
-      const { data } = await supabase
-        .from("cycles")
-        .update({ status })
-        .eq("id", cycleId)
-        .eq("status", "active")
-        .select("id");
-      return (data?.length ?? 0) > 0;
-    },
-    chargeStake: async ({ paymentMethodId, amountCents, cycleId, userId }) => {
-      try {
-        // The saved PaymentMethod is attached to the user's Stripe Customer
-        // (see /api/stripe/setup-intent), and off-session reuse requires
-        // passing that Customer alongside it.
-        const customerId = await getStripeCustomerId(
-          createStripeCustomerDeps(supabase, stripe),
-          userId
-        );
-
-        await stripe.paymentIntents.create(
-          {
-            amount: amountCents,
-            currency: "usd",
-            payment_method: paymentMethodId,
-            customer: customerId ?? undefined,
-            off_session: true,
-            confirm: true,
-            metadata: { cycle_id: cycleId, user_id: userId },
-          },
-          // Defence in depth behind the conditional status update: even if two
-          // invocations somehow both reach this point, Stripe charges once.
-          { idempotencyKey: `cycle-stake-${cycleId}` }
-        );
-      } catch (err) {
-        // Stopgap diagnostics: `failed_payment_pending` has no retry path and no
-        // user notification yet (both out of scope for this pass), so without a
-        // log there is no trail at all explaining why a stake went uncharged.
-        console.error(
-          `[resolve-cycles] stake charge failed for cycle ${cycleId} (user ${userId}, ${amountCents} cents):`,
-          err
-        );
-        await supabase
-          .from("cycles")
-          .update({ status: "failed_payment_pending" })
-          .eq("id", cycleId);
-      }
-    },
-  };
+  const deps = createResolveCycleDeps(supabase, getStripeClient());
 
   const { data: activeCycles } = await supabase
     .from("cycles")

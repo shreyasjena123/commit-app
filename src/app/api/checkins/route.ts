@@ -3,6 +3,10 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { recordCheckIn } from "@/lib/checkins";
 import { todayInTimeZone } from "@/lib/dates";
+import { getStripeClient } from "@/lib/stripe";
+import { resolveCycle, type ResolveCycleOutcome } from "@/lib/resolve-cycle";
+import { createResolveCycleDeps } from "@/lib/resolve-cycle-deps";
+import type { CycleRow } from "@/types/db";
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -19,9 +23,8 @@ export async function POST(request: Request) {
 
   const { data: cycle } = await supabase
     .from("cycles")
-    .select(
-      "id, status, zone_id, timezone, start_date, end_date, zones(lat, lng, radius_meters)"
-    )
+    // The full row is needed so the cycle can be re-resolved in-line below.
+    .select("*, zones(lat, lng, radius_meters)")
     .eq("id", cycleId)
     .eq("status", "active")
     .single();
@@ -30,11 +33,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No active cycle found" }, { status: 404 });
   }
 
-  const cycleRow = cycle as unknown as {
-    id: string;
-    timezone: string;
-    start_date: string;
-    end_date: string;
+  const cycleRow = cycle as unknown as CycleRow & {
     zones: { lat: number; lng: number; radius_meters: number } | null;
   };
   const zoneData = cycleRow.zones;
@@ -84,8 +83,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: messages[result.reason] }, { status: 400 });
   }
 
+  // Re-resolve the cycle right away, using the same logic and wiring as the
+  // daily cron. Without this, a user who hits their target sits in limbo — the
+  // dashboard keeps showing an active cycle and a live check-in button — until
+  // the next cron run, contradicting the spec's "immediately marked succeeded".
+  // A resolution failure must not fail the check-in itself, which is already
+  // committed; the cron will pick the cycle up on its next pass.
+  let cycleStatus: ResolveCycleOutcome = "active";
+  try {
+    cycleStatus = await resolveCycle(
+      createResolveCycleDeps(admin, getStripeClient()),
+      cycleRow,
+      today
+    );
+  } catch (err) {
+    console.error(
+      `[checkins] post-check-in resolution failed for cycle ${cycleRow.id}:`,
+      err
+    );
+  }
+
   return NextResponse.json(
-    { checkin: result.checkin, warning: accuracyWarning },
+    { checkin: result.checkin, warning: accuracyWarning, cycleStatus },
     { status: 201 }
   );
 }

@@ -33,13 +33,20 @@ export default function CheckInButton({ cycleId }: { cycleId: string }) {
           return;
         }
         setStatus("done");
+        // The server re-resolves the cycle in the same request, so a check-in
+        // that completes the target reports it here rather than leaving the
+        // user waiting on the next cron run.
+        const parts = [
+          body.cycleStatus === "succeeded"
+            ? "Checked in — that's your target. Commitment complete, your stake was never charged."
+            : "Checked in!",
+        ];
         // A coarse GPS reading no longer blocks the check-in; the server
         // returns it as a non-blocking note alongside the recorded row.
-        setMessage(
-          typeof body.warning === "string" && body.warning
-            ? `Checked in! Note: ${body.warning}`
-            : "Checked in!"
-        );
+        if (typeof body.warning === "string" && body.warning) {
+          parts.push(`Note: ${body.warning}`);
+        }
+        setMessage(parts.join(" "));
       },
       () => {
         setStatus("error");
