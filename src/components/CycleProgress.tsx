@@ -17,7 +17,7 @@ export default function CycleProgress({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="text-xs uppercase tracking-widest text-muted">This cycle</div>
+      <h1 className="text-xs uppercase tracking-widest text-muted">This cycle</h1>
       <div className="grid grid-cols-7 gap-1.5">
         {days.map((day) => (
           <div

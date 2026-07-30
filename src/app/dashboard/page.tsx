@@ -27,7 +27,8 @@ export default async function DashboardPage() {
     return (
       <main className="min-h-screen flex flex-col gap-6 px-5 py-8 max-w-sm mx-auto w-full">
         <div className="text-xs uppercase tracking-widest text-muted">Commit</div>
-        <p className="text-text2">No active commitment yet.</p>
+        <h1 className="text-xl font-semibold tracking-tight">No active commitment</h1>
+        <p className="text-text2">Start a commitment to begin tracking check-ins.</p>
         <a
           href="/cycles/new"
           className="bg-accent text-accent-ink font-semibold rounded-xl px-4 py-3 text-sm text-center"
