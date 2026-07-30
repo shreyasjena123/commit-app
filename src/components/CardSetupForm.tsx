@@ -81,7 +81,7 @@ export default function CardSetupForm({
             colorText: "#f2f2f2",
             colorTextSecondary: "#8a8a8a",
             colorPrimary: "#3fb8a8",
-            colorDanger: "#f87171",
+            colorDanger: "#ff6467",
             borderRadius: "12px",
           },
           rules: {
