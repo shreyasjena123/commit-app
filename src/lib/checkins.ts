@@ -23,11 +23,14 @@ export interface RecordCheckInParams {
   zone: Coordinates & { radiusMeters: number };
   point: Coordinates;
   today: string; // YYYY-MM-DD
+  cycleStartDate: string; // YYYY-MM-DD, inclusive
+  cycleEndDate: string; // YYYY-MM-DD, inclusive
 }
 
 export type RecordCheckInResult =
   | { ok: true; checkin: CheckinRow }
   | { ok: false; reason: "out_of_zone"; distanceMeters: number }
+  | { ok: false; reason: "outside_cycle_window" }
   | { ok: false; reason: "already_checked_in" }
   | { ok: false; reason: "db_error"; message: string };
 
@@ -37,6 +40,13 @@ export async function recordCheckIn(
   supabase: SupabaseLike,
   params: RecordCheckInParams
 ): Promise<RecordCheckInResult> {
+  // Nothing else bounds a check-in's day to the cycle it belongs to, so a
+  // check-in made before the window opens or after it closes would otherwise
+  // count toward the target. YYYY-MM-DD strings compare correctly as strings.
+  if (params.today < params.cycleStartDate || params.today > params.cycleEndDate) {
+    return { ok: false, reason: "outside_cycle_window" };
+  }
+
   if (!isWithinZone(params.point, params.zone)) {
     return {
       ok: false,

@@ -70,15 +70,29 @@ export async function POST(request: Request) {
     zone: { lat: zoneData.lat, lng: zoneData.lng, radiusMeters: zoneData.radius_meters },
     point: { lat, lng },
     today,
+    cycleStartDate: cycleRow.start_date,
+    cycleEndDate: cycleRow.end_date,
   });
 
   if (!result.ok) {
+    if (result.reason === "db_error") {
+      // A database failure is the server's fault, not the caller's.
+      console.error(
+        `[checkins] insert failed for cycle ${cycleRow.id}:`,
+        result.message
+      );
+      return NextResponse.json(
+        { error: "Something went wrong recording your check-in." },
+        { status: 500 }
+      );
+    }
+
     const messages: Record<string, string> = {
       out_of_zone: `You're too far from the zone (${Math.round(
         (result as { distanceMeters: number }).distanceMeters
       )}m away).`,
+      outside_cycle_window: `Today (${today}) is outside this commitment's window (${cycleRow.start_date} to ${cycleRow.end_date}).`,
       already_checked_in: "You've already checked in today.",
-      db_error: "Something went wrong recording your check-in.",
     };
     return NextResponse.json({ error: messages[result.reason] }, { status: 400 });
   }

@@ -30,6 +30,8 @@ describe("recordCheckIn", () => {
       zone,
       point: { lat: 40.758, lng: -73.9855 }, // ~830m away
       today: "2026-08-01",
+      cycleStartDate: "2026-08-01",
+      cycleEndDate: "2026-08-30",
     });
 
     expect(result).toEqual(
@@ -54,6 +56,8 @@ describe("recordCheckIn", () => {
       zone,
       point: { lat: 40.7128, lng: -74.006 },
       today: "2026-08-01",
+      cycleStartDate: "2026-08-01",
+      cycleEndDate: "2026-08-30",
     });
 
     expect(result).toEqual({ ok: true, checkin: checkinRow });
@@ -80,8 +84,80 @@ describe("recordCheckIn", () => {
       zone,
       point: { lat: 40.7128, lng: -74.006 },
       today: "2026-08-01",
+      cycleStartDate: "2026-08-01",
+      cycleEndDate: "2026-08-30",
     });
 
     expect(result).toEqual({ ok: false, reason: "already_checked_in" });
+  });
+
+  it("rejects a check-in before the cycle window opens, without touching the database", async () => {
+    const supabase = fakeSupabase({ insertData: null, insertError: null });
+
+    const result = await recordCheckIn(supabase as never, {
+      cycleId: "cycle-1",
+      zone,
+      point: { lat: 40.7128, lng: -74.006 },
+      today: "2026-07-31",
+      cycleStartDate: "2026-08-01",
+      cycleEndDate: "2026-08-30",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "outside_cycle_window" });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects a check-in after the cycle window closes", async () => {
+    const supabase = fakeSupabase({ insertData: null, insertError: null });
+
+    const result = await recordCheckIn(supabase as never, {
+      cycleId: "cycle-1",
+      zone,
+      point: { lat: 40.7128, lng: -74.006 },
+      today: "2026-08-31",
+      cycleStartDate: "2026-08-01",
+      cycleEndDate: "2026-08-30",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "outside_cycle_window" });
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("accepts a check-in on the last day of the window", async () => {
+    const checkinRow = {
+      id: "checkin-1",
+      cycle_id: "cycle-1",
+      checked_in_at: "2026-08-30T12:00:00Z",
+      lat: 40.7128,
+      lng: -74.006,
+      day: "2026-08-30",
+    };
+    const supabase = fakeSupabase({ insertData: checkinRow, insertError: null });
+
+    const result = await recordCheckIn(supabase as never, {
+      cycleId: "cycle-1",
+      zone,
+      point: { lat: 40.7128, lng: -74.006 },
+      today: "2026-08-30",
+      cycleStartDate: "2026-08-01",
+      cycleEndDate: "2026-08-30",
+    });
+
+    expect(result).toEqual({ ok: true, checkin: checkinRow });
+  });
+
+  it("checks the window before the zone, so an out-of-window check-in never reveals distance", async () => {
+    const supabase = fakeSupabase({ insertData: null, insertError: null });
+
+    const result = await recordCheckIn(supabase as never, {
+      cycleId: "cycle-1",
+      zone,
+      point: { lat: 40.758, lng: -73.9855 },
+      today: "2026-09-15",
+      cycleStartDate: "2026-08-01",
+      cycleEndDate: "2026-08-30",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "outside_cycle_window" });
   });
 });
