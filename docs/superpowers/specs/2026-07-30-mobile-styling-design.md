@@ -74,8 +74,20 @@ phone-width viewports by default, not scaled down from a desktop layout):
 ## Non-Goals
 
 - No light mode / no system-preference theme switching.
-- No new pages, features, or behavior changes — this is styling only.
-- No custom/loaded web fonts.
+- No new pages or behavior changes — this is styling only. In the course of
+  restyling, a handful of small, zero-risk navigational additions were made
+  where a screen had no way to reach an adjacent one (e.g. a "Back to
+  dashboard" link on the zone-setup screen, a "New here? Sign up" /
+  "Already have an account? Log in" cross-link between the auth screens,
+  an explicit empty state on the history page, promoting "Start a
+  commitment" from a text link to a button on the dashboard's empty
+  state). These touch no data or state and were approved as part of
+  execution rather than reverted to satisfy this line literally — see the
+  implementation plan's per-task diffs for the exact list.
+- No custom/loaded web fonts. (Implemented via Tailwind's default `font-sans`
+  stack rather than the literal `-apple-system, BlinkMacSystemFont,
+  "Segoe UI", sans-serif` stack originally written here — functionally
+  equivalent, system-fonts-only either way.)
 - No redesign of the underlying data or interaction flow (e.g. the
   check-in button's states, the zone map picker's click-to-drop-pin
   behavior) — only how they look.
