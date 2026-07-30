@@ -7,8 +7,18 @@ import { todayInTimeZone } from "@/lib/dates";
 import type { CycleRow } from "@/types/db";
 
 async function handleResolveCycles(request: Request) {
+  const cronSecret = process.env.CRON_SECRET;
+
+  // Without this guard the comparison below becomes `!== "Bearer undefined"`,
+  // which any caller can satisfy by literally sending that header. A missing
+  // secret is a deployment fault, so fail closed rather than open.
+  if (!cronSecret) {
+    console.error("[resolve-cycles] CRON_SECRET is not configured; refusing to run");
+    return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
+  }
+
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
