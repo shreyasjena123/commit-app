@@ -28,7 +28,16 @@ export default async function DashboardPage() {
       <main>
         <h1>Commit</h1>
         <p>No active commitment yet.</p>
-        <a href="/cycles/new">Start a commitment</a>
+        <p>
+          <a href="/cycles/new">Start a commitment</a>
+        </p>
+        {/* Zone creation was previously unreachable from anywhere in the app. */}
+        <p>
+          <a href="/zones/new">Set up a zone</a>
+        </p>
+        <p>
+          <a href="/history">View history</a>
+        </p>
       </main>
     );
   }
