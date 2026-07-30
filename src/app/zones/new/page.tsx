@@ -34,28 +34,45 @@ export default function NewZonePage() {
   }
 
   return (
-    <main>
-      <h1>Set up a zone</h1>
-      <form onSubmit={handleSubmit}>
+    <main className="min-h-screen flex flex-col gap-6 px-5 py-8 max-w-sm mx-auto w-full">
+      <div className="text-xs uppercase tracking-widest text-muted">Commit</div>
+      <h1 className="text-xl font-semibold tracking-tight">Set up a zone</h1>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Zone name (e.g. Main Street Gym)"
           required
+          className="bg-card border border-line rounded-xl px-3.5 py-2.5 text-text placeholder:text-muted focus:outline-none focus:border-accent"
         />
-        <label>
+        <label className="flex flex-col gap-1.5 text-sm text-text2">
           Radius (meters)
           <input
             type="number"
             value={radiusMeters}
             onChange={(e) => setRadiusMeters(Number(e.target.value))}
             min={10}
+            className="bg-card border border-line rounded-xl px-3.5 py-2.5 text-text focus:outline-none focus:border-accent"
           />
         </label>
-        <ZonePicker onChange={setPoint} radiusMeters={radiusMeters} />
-        <button type="submit">Save zone</button>
+        <div className="rounded-2xl overflow-hidden border border-line">
+          <ZonePicker onChange={setPoint} radiusMeters={radiusMeters} />
+        </div>
+        <button
+          type="submit"
+          className="bg-accent text-accent-ink font-semibold rounded-xl px-4 py-3 text-sm"
+        >
+          Save zone
+        </button>
       </form>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      )}
+      <a href="/dashboard" className="text-accent text-sm hover:underline">
+        Back to dashboard
+      </a>
     </main>
   );
 }

@@ -38,7 +38,7 @@ export default function ZonePicker({ onChange, radiusMeters }: ZonePickerProps) 
   }
 
   return (
-    <MapContainer center={[40.7128, -74.006]} zoom={15} style={{ height: 400, width: "100%" }}>
+    <MapContainer center={[40.7128, -74.006]} zoom={15} style={{ height: 320, width: "100%" }}>
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <ClickCapture onClick={handleClick} />
       {point && (
