@@ -22,14 +22,14 @@ body {
 }
 
 .leaflet-container {
-  background: var(--color-card);
+  background: var(--color-card) !important;
 }
 .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
 }
-.leaflet-control-zoom a,
-.leaflet-control-attribution {
-  background: var(--color-card);
-  color: var(--color-text2);
-  border-color: var(--color-line);
+.leaflet-container .leaflet-control-zoom a,
+.leaflet-container .leaflet-control-attribution {
+  background: var(--color-card) !important;
+  color: var(--color-text2) !important;
+  border-color: var(--color-line) !important;
 }
