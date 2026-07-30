@@ -38,14 +38,30 @@ export default async function HistoryPage() {
     .returns<CycleRow[]>();
 
   return (
-    <main>
-      <h1>History</h1>
-      <a href="/dashboard">Back to dashboard</a>
-      <ul>
+    <main className="min-h-screen flex flex-col gap-6 px-5 py-8 max-w-sm mx-auto w-full">
+      <div className="text-xs uppercase tracking-widest text-muted">Commit</div>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold tracking-tight">History</h1>
+        <a href="/dashboard" className="text-accent text-sm hover:underline">
+          Dashboard
+        </a>
+      </div>
+      {(cycles ?? []).length === 0 && (
+        <p className="text-text2 text-sm">No past commitments yet.</p>
+      )}
+      <ul className="flex flex-col gap-3">
         {(cycles ?? []).map((cycle) => (
-          <li key={cycle.id}>
-            {cycle.start_date} – {cycle.end_date}: {cycle.target_checkins} check-in target,{" "}
-            {outcomeLabel(cycle)}
+          <li
+            key={cycle.id}
+            className="bg-card border border-line rounded-2xl p-4 flex flex-col gap-1"
+          >
+            <div className="text-sm text-text2">
+              {cycle.start_date} – {cycle.end_date}
+            </div>
+            <div className="text-sm text-text2">
+              {cycle.target_checkins} check-in target
+            </div>
+            <div className="text-sm text-text font-medium">{outcomeLabel(cycle)}</div>
           </li>
         ))}
       </ul>
