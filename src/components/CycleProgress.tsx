@@ -16,23 +16,32 @@ export default function CycleProgress({
   }
 
   return (
-    <section>
-      <p>
-        {checkins.length} / {cycle.target_checkins} check-ins
-      </p>
-      <p>Stake at risk: ${(cycle.stake_cents / 100).toFixed(2)}</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+    <section className="flex flex-col gap-4">
+      <div className="text-xs uppercase tracking-widest text-muted">This cycle</div>
+      <div className="grid grid-cols-7 gap-1.5">
         {days.map((day) => (
           <div
             key={day}
             title={day}
-            style={{
-              width: 20,
-              height: 20,
-              background: checkedDays.has(day) ? "#2e7d32" : "#e0e0e0",
-            }}
+            className={`aspect-square rounded-sm ${
+              checkedDays.has(day) ? "bg-accent" : "bg-grid"
+            }`}
           />
         ))}
+      </div>
+      <div className="flex justify-between items-baseline text-sm text-text2">
+        <span>
+          {checkins.length}/{cycle.target_checkins} check-ins
+        </span>
+        <span className="text-text font-medium">
+          {days.length} day{days.length === 1 ? "" : "s"} total
+        </span>
+      </div>
+      <div className="flex justify-between items-baseline text-sm text-text2">
+        <span>Stake at risk</span>
+        <span className="text-text font-medium">
+          ${(cycle.stake_cents / 100).toFixed(2)}
+        </span>
       </div>
     </section>
   );

@@ -56,11 +56,19 @@ export default function CheckInButton({ cycleId }: { cycleId: string }) {
   }
 
   return (
-    <div>
-      <button onClick={handleClick} disabled={status === "checking" || status === "done"}>
+    <div className="flex flex-col gap-2">
+      <button
+        onClick={handleClick}
+        disabled={status === "checking" || status === "done"}
+        className="bg-accent text-accent-ink font-semibold rounded-xl px-4 py-3.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
         {status === "checking" ? "Checking in..." : "Check In"}
       </button>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="text-sm text-text2">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

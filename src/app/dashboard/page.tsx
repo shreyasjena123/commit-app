@@ -25,19 +25,22 @@ export default async function DashboardPage() {
 
   if (!cycle) {
     return (
-      <main>
-        <h1>Commit</h1>
-        <p>No active commitment yet.</p>
-        <p>
-          <a href="/cycles/new">Start a commitment</a>
-        </p>
+      <main className="min-h-screen flex flex-col gap-6 px-5 py-8 max-w-sm mx-auto w-full">
+        <div className="text-xs uppercase tracking-widest text-muted">Commit</div>
+        <p className="text-text2">No active commitment yet.</p>
+        <a
+          href="/cycles/new"
+          className="bg-accent text-accent-ink font-semibold rounded-xl px-4 py-3 text-sm text-center"
+        >
+          Start a commitment
+        </a>
         {/* Zone creation was previously unreachable from anywhere in the app. */}
-        <p>
-          <a href="/zones/new">Set up a zone</a>
-        </p>
-        <p>
-          <a href="/history">View history</a>
-        </p>
+        <a href="/zones/new" className="text-accent text-sm hover:underline">
+          Set up a zone
+        </a>
+        <a href="/history" className="text-accent text-sm hover:underline">
+          View history
+        </a>
       </main>
     );
   }
@@ -49,11 +52,13 @@ export default async function DashboardPage() {
     .returns<CheckinRow[]>();
 
   return (
-    <main>
-      <h1>Commit</h1>
+    <main className="min-h-screen flex flex-col gap-6 px-5 py-8 max-w-sm mx-auto w-full">
+      <div className="text-xs uppercase tracking-widest text-muted">Commit</div>
       <CycleProgress cycle={cycle} checkins={checkins ?? []} />
       <CheckInButton cycleId={cycle.id} />
-      <a href="/history">View history</a>
+      <a href="/history" className="text-accent text-sm hover:underline">
+        View history
+      </a>
     </main>
   );
 }
