@@ -116,15 +116,21 @@ export default function NewCyclePage() {
   const hasZones = zones !== null && zones.length > 0;
 
   return (
-    <main>
-      <h1>Start a commitment</h1>
+    <main className="min-h-screen flex flex-col gap-6 px-5 py-8 max-w-sm mx-auto w-full">
+      <div className="text-xs uppercase tracking-widest text-muted">Commit</div>
+      <h1 className="text-xl font-semibold tracking-tight">Start a commitment</h1>
 
-      <label>
+      <label className="flex flex-col gap-1.5 text-sm text-text2">
         Zone
         {zones === null ? (
-          <span> Loading your zones…</span>
+          <span className="text-muted">Loading your zones…</span>
         ) : hasZones ? (
-          <select value={zoneId} onChange={(e) => setZoneId(e.target.value)} required>
+          <select
+            value={zoneId}
+            onChange={(e) => setZoneId(e.target.value)}
+            required
+            className="bg-card border border-line rounded-xl px-3.5 py-2.5 text-text focus:outline-none focus:border-accent"
+          >
             {zones.map((zone) => (
               <option key={zone.id} value={zone.id}>
                 {zone.name} ({zone.radius_meters}m)
@@ -132,56 +138,67 @@ export default function NewCyclePage() {
             ))}
           </select>
         ) : (
-          <span> You don&apos;t have any zones yet.</span>
+          <span className="text-muted">You don&apos;t have any zones yet.</span>
         )}
       </label>
 
-      <p>
-        <a href="/zones/new">
-          {hasZones ? "Set up another zone" : "Set up your first zone"}
-        </a>
-      </p>
+      <a href="/zones/new" className="text-accent text-sm hover:underline -mt-2">
+        {hasZones ? "Set up another zone" : "Set up your first zone"}
+      </a>
 
-      <label>
+      <label className="flex flex-col gap-1.5 text-sm text-text2">
         Stake ($)
         <input
           type="number"
           value={stakeDollars}
           onChange={(e) => setStakeDollars(Number(e.target.value))}
           min={1}
+          className="bg-card border border-line rounded-xl px-3.5 py-2.5 text-text focus:outline-none focus:border-accent"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1.5 text-sm text-text2">
         Duration (days)
         <input
           type="number"
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
           min={1}
+          className="bg-card border border-line rounded-xl px-3.5 py-2.5 text-text focus:outline-none focus:border-accent"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1.5 text-sm text-text2">
         Target check-ins
         <input
           type="number"
           value={targetCheckins}
           onChange={(e) => setTargetCheckins(Number(e.target.value))}
           min={1}
+          className="bg-card border border-line rounded-xl px-3.5 py-2.5 text-text focus:outline-none focus:border-accent"
         />
       </label>
 
-      {setupError && <p role="alert">{setupError}</p>}
+      {setupError && (
+        <p role="alert" className="text-sm text-red-400">
+          {setupError}
+        </p>
+      )}
 
       {hasZones && clientSecret && (
         <CardSetupForm clientSecret={clientSecret} onSaved={handleCardSaved} />
       )}
-      {hasZones && !clientSecret && !setupError && <p>Loading card setup…</p>}
+      {hasZones && !clientSecret && !setupError && (
+        <p className="text-sm text-muted">Loading card setup…</p>
+      )}
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      )}
 
-      <p>
-        <a href="/dashboard">Back to dashboard</a>
-      </p>
+      <a href="/dashboard" className="text-accent text-sm hover:underline">
+        Back to dashboard
+      </a>
     </main>
   );
 }
