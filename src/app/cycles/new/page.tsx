@@ -123,7 +123,7 @@ export default function NewCyclePage() {
       <label className="flex flex-col gap-1.5 text-sm text-text2">
         Zone
         {zones === null ? (
-          <span className="text-muted">Loading your zones…</span>
+          <span className="text-text2">Loading your zones…</span>
         ) : hasZones ? (
           <select
             value={zoneId}
@@ -138,7 +138,7 @@ export default function NewCyclePage() {
             ))}
           </select>
         ) : (
-          <span className="text-muted">You don&apos;t have any zones yet.</span>
+          <span className="text-text2">You don&apos;t have any zones yet.</span>
         )}
       </label>
 
@@ -187,7 +187,7 @@ export default function NewCyclePage() {
         <CardSetupForm clientSecret={clientSecret} onSaved={handleCardSaved} />
       )}
       {hasZones && !clientSecret && !setupError && (
-        <p className="text-sm text-muted">Loading card setup…</p>
+        <p className="text-sm text-text2">Loading card setup…</p>
       )}
 
       {error && (

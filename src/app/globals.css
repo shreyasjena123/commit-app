@@ -6,13 +6,30 @@
   --color-line: #232323;
   --color-text: #f2f2f2;
   --color-text2: #8a8a8a;
-  --color-muted: #6b6b6b;
+  --color-muted: #7d7d7d;
   --color-accent: #3fb8a8;
   --color-accent-ink: #06201c;
   --color-grid: #1a1a1a;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
+}
+
+.leaflet-container {
+  background: var(--color-card);
+}
+.leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+}
+.leaflet-control-zoom a,
+.leaflet-control-attribution {
+  background: var(--color-card);
+  color: var(--color-text2);
+  border-color: var(--color-line);
 }
